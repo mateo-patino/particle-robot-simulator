@@ -134,7 +134,10 @@ class Simulation:
 
                 LAST_ALG_RUN = data.time
 
-                # Add noise to the phases periodically.
+                """
+                Since noise sampling is now independent of a particle's current phase, no compounding effect
+                should occur if NOISE_PHASE_EVERY lines up with the particle's rotational period.
+                """
                 if (data.time - LAST_PHASE_NOISE > NOISE_PHASE_EVERY):
                     phases = phases + rng.normal(0, phase_noise_std, size=size)
                     LAST_PHASE_NOISE = data.time

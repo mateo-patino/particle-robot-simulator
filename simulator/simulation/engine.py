@@ -136,7 +136,7 @@ class Simulation:
 
                 # Add noise to the phases periodically.
                 if (data.time - LAST_PHASE_NOISE > NOISE_PHASE_EVERY):
-                    phases = phases + rng.normal(0, phase_noise_std * phases, size=size)
+                    phases = phases + rng.normal(0, phase_noise_std, size=size)
                     LAST_PHASE_NOISE = data.time
 
             # Update forces

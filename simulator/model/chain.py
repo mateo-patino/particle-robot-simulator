@@ -151,7 +151,7 @@ def add_vertical_tree(parent: ET.Element, config: SimulationConfig, cx: float, c
 
     subtree_t = curr_parent.get("name")
     
-    return capsule_id, root_name, subtree_t, subtree_b
+    return capsule_id, root_name, subtree_b, subtree_t
 
 """
 
@@ -172,7 +172,7 @@ def add_chain_elements(parent: ET.Element, mujoco_root: ET.Element, config: Simu
     chain_offset = chain_offset_from_origin(L, config) # NOTE: this is a signed distance, so this value is already negative!
 
     # Distance spanned by one side of the chain
-    chain_side_span = config.links_per_side * L - 2 * config.link_radius
+    chain_side_span = config.links_per_side * L
     subtree_num_links = (config.links_per_side) // 2
 
     capsule_id = 0
@@ -204,23 +204,22 @@ def add_chain_elements(parent: ET.Element, mujoco_root: ET.Element, config: Simu
 
     # Add equality-connect constraints to connect the four trees at each corner
     equality = ET.SubElement(mujoco_root, "equality")
-    end_to_end = config.links_per_side * L
 
-    # Bottom left connection
+    # Bottom left
     ET.SubElement(equality, "connect", name="bottom_left", body1=left_b, body2=bottom_l,
-                  anchor=f"{chain_offset} {chain_offset} {config.link_radius}")
+                  anchor=f"0 {-L} 0")
 
-    # Bottom right connection
+    # Bottom right
     ET.SubElement(equality, "connect", name="bottom_right", body1=bottom_r, body2=right_b,
-                  anchor=f"{chain_offset + end_to_end} {chain_offset} {config.link_radius}")
+              anchor=f"{L} 0 0")
 
-    # Top left connection
+    # Top left
     ET.SubElement(equality, "connect", name="top_left", body1=left_t, body2=top_l,
-                  anchor=f"{chain_offset} {chain_offset + end_to_end} {config.link_radius}")
+              anchor=f"0 {L} 0")
 
-    # Top right connection
+    # Top right
     ET.SubElement(equality, "connect", name="top_right", body1=right_t, body2=top_r,
-                  anchor=f"{chain_offset + end_to_end} {chain_offset + end_to_end} {config.link_radius}")
+              anchor=f"0 {L} 0")
 
 
     # Add the <exclude> entries under <contact>. Note <contact> needs to be a child of the root.

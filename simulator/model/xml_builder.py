@@ -98,16 +98,6 @@ def create_xml(config: SimulationConfig) -> str:
         else:
             raise FileNotFoundError(f"Environment path {config.env_path} was not found.")
 
-    # Tendon
-    tendon = ET.SubElement(root, "tendon")
-    spatial = ET.SubElement(tendon, "spatial", name="loop_closer", rgba="1 0 0 1")
-    ET.SubElement(spatial, "site", site="start_anchor")
-    ET.SubElement(spatial, "site", site="end_anchor")
-
-    # Equality
-    equality = ET.SubElement(root, "equality")
-    ET.SubElement(equality, "tendon", tendon1="loop_closer", polycoef="0 1", solref="0.0001 1")
-
     ET.indent(root)
     return ET.tostring(root, encoding="unicode")
 

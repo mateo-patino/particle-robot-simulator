@@ -20,6 +20,14 @@ def link_length(config: SimulationConfig) -> float:
     return (1 / config.links_per_side) * math.sqrt(particle_area / config.tau) + (2 * config.link_radius / config.links_per_side)
 
 
+"""
+
+Compute the offset along the x and y axis between the origin and the body position of the
+first chain link.
+
+NOTE: this function returns a signed distance, so generally do not negate its result.
+
+"""
 def chain_offset_from_origin(L: float, config: SimulationConfig) -> float:
     particles_per_side = math.ceil(math.sqrt(config.size))
     rest_separation = 2 * config.particle_radius + config.particle_clearance
@@ -161,7 +169,7 @@ def add_chain_elements(parent: ET.Element, mujoco_root: ET.Element, config: Simu
         raise ValueError(f"Number of links per side must be an odd number, got {config.links_per_side}")
     
     L = link_length(config)
-    chain_offset = chain_offset_from_origin(L, config)
+    chain_offset = chain_offset_from_origin(L, config) # NOTE: this is a signed distance, so this value is already negative!
 
     # Distance spanned by one side of the chain
     chain_side_span = config.links_per_side * L - 2 * config.link_radius
@@ -170,25 +178,25 @@ def add_chain_elements(parent: ET.Element, mujoco_root: ET.Element, config: Simu
     capsule_id = 0
 
     # (cx, cy) for bottom tree
-    cx = -1*chain_offset + chain_side_span / 2
-    cy = -1*chain_offset
+    cx = chain_offset + chain_side_span / 2
+    cy = chain_offset
 
     capsule_id, bottom_root, bottom_l, bottom_r = add_horizontal_tree(parent, config, cx, cy, capsule_id) 
 
     # (cx, cy) for top tree
     cx = cx
-    cy = -1*chain_offset + chain_side_span
+    cy = chain_offset + chain_side_span
 
     capsule_id, top_root, top_l, top_r = add_horizontal_tree(parent, config, cx, cy, capsule_id)
 
     # (cx, cy) for left tree
-    cx = -1*chain_offset
-    cy = -1*chain_offset + chain_side_span / 2
+    cx = chain_offset
+    cy = chain_offset + chain_side_span / 2
 
     capsule_id, left_root, left_b, left_t = add_vertical_tree(parent, config, cx, cy, capsule_id)
 
     # (cx, cy) for right tree
-    cx = -1*chain_offset + chain_side_span
+    cx = chain_offset + chain_side_span
     cy = cy
 
     capsule_id, right_root, right_b, right_t = add_vertical_tree(parent, config, cx, cy, capsule_id)
@@ -200,19 +208,19 @@ def add_chain_elements(parent: ET.Element, mujoco_root: ET.Element, config: Simu
 
     # Bottom left connection
     ET.SubElement(equality, "connect", name="bottom_left", body1=left_b, body2=bottom_l,
-                  anchor=f"{-1*chain_offset} {-1*chain_offset} {config.link_radius}")
+                  anchor=f"{chain_offset} {chain_offset} {config.link_radius}")
 
     # Bottom right connection
     ET.SubElement(equality, "connect", name="bottom_right", body1=bottom_r, body2=right_b,
-                  anchor=f"{-1*chain_offset + end_to_end} {-1*chain_offset} {config.link_radius}")
+                  anchor=f"{chain_offset + end_to_end} {chain_offset} {config.link_radius}")
 
     # Top left connection
     ET.SubElement(equality, "connect", name="top_left", body1=left_t, body2=top_l,
-                  anchor=f"{-1*chain_offset} {-1*chain_offset + end_to_end} {config.link_radius}")
+                  anchor=f"{chain_offset} {chain_offset + end_to_end} {config.link_radius}")
 
     # Top right connection
     ET.SubElement(equality, "connect", name="top_right", body1=right_t, body2=top_r,
-                  anchor=f"{-1*chain_offset + end_to_end} {-1*chain_offset + end_to_end} {config.link_radius}")
+                  anchor=f"{chain_offset + end_to_end} {chain_offset + end_to_end} {config.link_radius}")
 
 
     # Add the <exclude> entries under <contact>. Note <contact> needs to be a child of the root.
@@ -230,4 +238,3 @@ def add_chain_elements(parent: ET.Element, mujoco_root: ET.Element, config: Simu
     # Top right
     ET.SubElement(contact, "exclude", name="exclude_top_right", body1=right_t, body2=top_r)
 
-   

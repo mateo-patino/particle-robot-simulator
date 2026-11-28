@@ -30,8 +30,11 @@ def chain_offset_from_origin(L: float, config: SimulationConfig) -> float:
 
 Creates a horizontal tree where the center capsule is located at (cx, cy). capsule_id should be the current capsule number
 
+Returns the current capsule id number and three strings: the names of the root body and the bodies of the capsules on the
+left and right ends of the tree.
+
 """
-def add_horizontal_tree(parent: ET.Element, config: SimulationConfig, cx: float, cy: float, capsule_id: int) -> int:
+def add_horizontal_tree(parent: ET.Element, config: SimulationConfig, cx: float, cy: float, capsule_id: int) -> tuple[int, str | None, str | None, str | None]:
 
     L = link_length(config)
     subtree_num_links = (config.links_per_side) // 2
@@ -41,6 +44,8 @@ def add_horizontal_tree(parent: ET.Element, config: SimulationConfig, cx: float,
     ET.SubElement(subtree_root, "freejoint")
     ET.SubElement(subtree_root, "geom", **{"class": "link"}, fromto=f"{-1*L/2} 0 0 {L/2} 0 0")
     capsule_id += 1
+
+    root_name = subtree_root.get("name")
 
     # Build left subtree of subtree_root
     first_left_capsule = ET.SubElement(subtree_root, "body", name=f"capsule{capsule_id}", pos=f"{-1*L/2} 0 0")
@@ -53,10 +58,12 @@ def add_horizontal_tree(parent: ET.Element, config: SimulationConfig, cx: float,
     for i in range(subtree_num_links - 1):
         child = ET.SubElement(curr_parent, "body", name=f"capsule{capsule_id}", pos=f"{-1*L} 0 0") 
         ET.SubElement(child, "joint", type="hinge", axis="0 0 1", pos="0 0 0")
-        ET.SubElement(child, "geom", **{"class": "link"}, fromto=f"0 0 0 {-1*L} 0 0 0")
+        ET.SubElement(child, "geom", **{"class": "link"}, fromto=f"0 0 0 {-1*L} 0 0")
         capsule_id += 1
 
         curr_parent = child
+
+    subtree_l = curr_parent.get("name")
 
     # Now build the right subtree of subtree_root
     first_right_capsule = ET.SubElement(subtree_root, "body", name=f"capsule{capsule_id}", pos=f"{L/2} 0 0")
@@ -73,16 +80,22 @@ def add_horizontal_tree(parent: ET.Element, config: SimulationConfig, cx: float,
         capsule_id += 1
 
         curr_parent = child
+
+    subtree_r = curr_parent.get("name")
     
-    return capsule_id
+    return capsule_id, root_name, subtree_l, subtree_r
 
 
 """
 
 Creates a vertical tree where the center capsule is located at (cx, cy). capsule_id should be the current capsule number
 
+
+Returns the current capsule id number and three strings: the names of the root body and the bodies of the capsules on the
+left and right ends of the tree.
+
 """
-def add_vertical_tree(parent: ET.Element, config: SimulationConfig, cx: float, cy: float, capsule_id: int) -> int:
+def add_vertical_tree(parent: ET.Element, config: SimulationConfig, cx: float, cy: float, capsule_id: int) -> tuple[int, str | None, str | None, str | None]:
 
     L = link_length(config)
     subtree_num_links = (config.links_per_side) // 2
@@ -91,6 +104,8 @@ def add_vertical_tree(parent: ET.Element, config: SimulationConfig, cx: float, c
     ET.SubElement(subtree_root, "freejoint")
     ET.SubElement(subtree_root, "geom", **{"class": "link"}, fromto=f"0 {-1*L/2} 0 0 {L/2} 0")
     capsule_id += 1
+
+    root_name = subtree_root.get("name")
 
     # Build bottom subtree of subtree_root
     first_bottom_capsule = ET.SubElement(subtree_root, "body", name=f"capsule{capsule_id}", pos=f"0 {-1*L/2} 0")
@@ -108,6 +123,8 @@ def add_vertical_tree(parent: ET.Element, config: SimulationConfig, cx: float, c
 
         curr_parent = child
 
+    subtree_b = curr_parent.get("name")
+
     # Now build the top subtree of subtree_root
     first_top_capsule = ET.SubElement(subtree_root, "body", name=f"capsule{capsule_id}", pos=f"0 {L/2} 0")
     ET.SubElement(first_top_capsule, "joint", type="hinge", axis="0 0 1", pos="0 0 0")
@@ -123,16 +140,21 @@ def add_vertical_tree(parent: ET.Element, config: SimulationConfig, cx: float, c
         capsule_id += 1
 
         curr_parent = child
+
+    subtree_t = curr_parent.get("name")
     
-    return capsule_id
+    return capsule_id, root_name, subtree_t, subtree_b
 
 """
 
 Creates a membrane with 4 sides, where each side is rooted at the middle link, and
-and each corner is connected together via a ???.
+and each corner is connected together via equality constraints.
+
+mujoco_root should be the topmost <mujoco> element, since <equality> must be a sibling of the 
+<worldbody> tag.
 
 """
-def add_chain_elements(parent: ET.Element, config: SimulationConfig) -> None:
+def add_chain_elements(parent: ET.Element, mujoco_root: ET.Element, config: SimulationConfig) -> None:
     
     # Only allow odd links per side counts
     if ((config.links_per_side & 1) == 0):
@@ -143,34 +165,69 @@ def add_chain_elements(parent: ET.Element, config: SimulationConfig) -> None:
 
     # Distance spanned by one side of the chain
     chain_side_span = config.links_per_side * L - 2 * config.link_radius
-
-
-    """ Compute the horizontal trees (top and bottom). The location of the root is (cx, cy)."""
     subtree_num_links = (config.links_per_side) // 2
+
     capsule_id = 0
 
     # (cx, cy) for bottom tree
-    cx = (-1*chain_offset + chain_side_span) / 2
+    cx = -1*chain_offset + chain_side_span / 2
     cy = -1*chain_offset
 
-    capsule_id = add_horizontal_tree(parent, config, cx, cy, capsule_id) 
+    capsule_id, bottom_root, bottom_l, bottom_r = add_horizontal_tree(parent, config, cx, cy, capsule_id) 
 
     # (cx, cy) for top tree
     cx = cx
     cy = -1*chain_offset + chain_side_span
 
-    capsule_id = add_horizontal_tree(parent, config, cx, cy, capsule_id)
+    capsule_id, top_root, top_l, top_r = add_horizontal_tree(parent, config, cx, cy, capsule_id)
 
     # (cx, cy) for left tree
     cx = -1*chain_offset
-    cy = (-1*chain_offset + chain_side_span) / 2
+    cy = -1*chain_offset + chain_side_span / 2
 
-    capsule_id = add_vertical_tree(parent, config, cx, cy, capsule_id)
+    capsule_id, left_root, left_b, left_t = add_vertical_tree(parent, config, cx, cy, capsule_id)
 
     # (cx, cy) for right tree
     cx = -1*chain_offset + chain_side_span
-    cy = (-1*chain_offset + chain_side_span) / 2
+    cy = cy
 
-    capsule_id = add_vertical_tree(parent, config, cx, cy, capsule_id)
+    capsule_id, right_root, right_b, right_t = add_vertical_tree(parent, config, cx, cy, capsule_id)
 
 
+    # Add equality-connect constraints to connect the four trees at each corner
+    equality = ET.SubElement(mujoco_root, "equality")
+    end_to_end = config.links_per_side * L
+
+    # Bottom left connection
+    ET.SubElement(equality, "connect", name="bottom_left", body1=left_b, body2=bottom_l,
+                  anchor=f"{-1*chain_offset} {-1*chain_offset} {config.link_radius}")
+
+    # Bottom right connection
+    ET.SubElement(equality, "connect", name="bottom_right", body1=bottom_r, body2=right_b,
+                  anchor=f"{-1*chain_offset + end_to_end} {-1*chain_offset} {config.link_radius}")
+
+    # Top left connection
+    ET.SubElement(equality, "connect", name="top_left", body1=left_t, body2=top_l,
+                  anchor=f"{-1*chain_offset} {-1*chain_offset + end_to_end} {config.link_radius}")
+
+    # Top right connection
+    ET.SubElement(equality, "connect", name="top_right", body1=right_t, body2=top_r,
+                  anchor=f"{-1*chain_offset + end_to_end} {-1*chain_offset + end_to_end} {config.link_radius}")
+
+
+    # Add the <exclude> entries under <contact>. Note <contact> needs to be a child of the root.
+    contact = ET.SubElement(mujoco_root, "contact")
+
+    # Bottom left
+    ET.SubElement(contact, "exclude", name="exclude_bottom_left", body1=left_b, body2=bottom_l)
+
+    # Bottom right
+    ET.SubElement(contact, "exclude", name="exclude_bottom_right", body1=bottom_r, body2=right_b)
+
+    # Top left
+    ET.SubElement(contact, "exclude", name="exclude_top_left", body1=left_t, body2=top_l)
+
+    # Top right
+    ET.SubElement(contact, "exclude", name="exclude_top_right", body1=right_t, body2=top_r)
+
+   

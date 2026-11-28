@@ -36,6 +36,19 @@ def chain_offset_from_origin(L: float, config: SimulationConfig) -> float:
 
 """
 
+Add a joint with xyz sliding and rotation about z to subtree_root
+
+"""
+def add_level_root_joints(subtree_root: ET.Element, capsule_id: int) -> None:
+    # NOTE: this should put the pivot at the center of the root link as recommended in the bias report
+    ET.SubElement(subtree_root, "joint", name=f"root_x_{capsule_id}", type="slide", axis="1 0 0", pos="0 0 0")
+    ET.SubElement(subtree_root, "joint", name=f"root_y_{capsule_id}", type="slide", axis="0 1 0", pos="0 0 0")
+    ET.SubElement(subtree_root, "joint", name=f"root_z_{capsule_id}", type="slide", axis="0 0 1", pos="0 0 0")
+    ET.SubElement(subtree_root, "joint", name=f"root_yaw_{capsule_id}", type="hinge", axis="0 0 1", pos="0 0 0")
+
+
+"""
+
 Creates a horizontal tree where the center capsule is located at (cx, cy). capsule_id should be the current capsule number
 
 Returns the current capsule id number and three strings: the names of the root body and the bodies of the capsules on the
@@ -47,9 +60,8 @@ def add_horizontal_tree(parent: ET.Element, config: SimulationConfig, cx: float,
     L = link_length(config)
     subtree_num_links = (config.links_per_side) // 2
 
-    # TODO: engine assumes capsule name pattern. Check nothing broke there.
     subtree_root = ET.SubElement(parent, "body", name=f"capsule{capsule_id}", pos=f"{cx} {cy} {config.link_radius}")
-    ET.SubElement(subtree_root, "freejoint")
+    add_level_root_joints(subtree_root, capsule_id)
     ET.SubElement(subtree_root, "geom", **{"class": "link"}, fromto=f"{-1*L/2} 0 0 {L/2} 0 0")
     capsule_id += 1
 
@@ -94,6 +106,7 @@ def add_horizontal_tree(parent: ET.Element, config: SimulationConfig, cx: float,
     return capsule_id, root_name, subtree_l, subtree_r
 
 
+
 """
 
 Creates a vertical tree where the center capsule is located at (cx, cy). capsule_id should be the current capsule number
@@ -109,7 +122,7 @@ def add_vertical_tree(parent: ET.Element, config: SimulationConfig, cx: float, c
     subtree_num_links = (config.links_per_side) // 2
 
     subtree_root = ET.SubElement(parent, "body", name=f"capsule{capsule_id}", pos=f"{cx} {cy} {config.link_radius}")
-    ET.SubElement(subtree_root, "freejoint")
+    add_level_root_joints(subtree_root, capsule_id)
     ET.SubElement(subtree_root, "geom", **{"class": "link"}, fromto=f"0 {-1*L/2} 0 0 {L/2} 0")
     capsule_id += 1
 

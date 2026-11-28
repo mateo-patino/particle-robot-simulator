@@ -86,7 +86,7 @@ def create_xml(config: SimulationConfig) -> str:
     add_particle_bodies(worldbody, particles, config)
 
     # Chain
-    add_chain_elements(worldbody, config)
+    add_chain_elements(worldbody, root, config)
 
     # Environment add-ons
     if config.env_path is not None:

@@ -1,0 +1,8 @@
+WARNING
+
+The current gap_traversal_* config files in this folder use an even value of links_per_side. As of Nov 28, 2026, the
+simulator uses a new chain building routine that requires the number of links per side to be odd. The current gap_traversal_*
+files contain the configuration used to perform the legacy gap traversal experiments, which were done in a version of the 
+simulator that accepted even values for links_per_side. If you attempt to run run_compliance.py on this config files, the current
+version of the simulator will raise an error. The existing config files should still not be deleted in case we choose to preserve
+the existing gap traversal runs done with the older simulator.

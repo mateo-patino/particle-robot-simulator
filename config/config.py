@@ -40,6 +40,7 @@ class SimulationConfig:
     particle_solref: tuple = (0.003, 1)
     particle_solimp: tuple = (0.95, 0.95, 0.005)
     particle_clearance: float = 1e-05
+    friction: tuple = (0.3, 0.005, 0.0001)
 
     # Gradient parameters
     high_freq: float = 10
@@ -47,7 +48,7 @@ class SimulationConfig:
     phase_noise_std: float = 0.05
     noise_phase_every: float = 0.1
 
-    # Simulation parameters
+    # Solver parameters
     size: int = 64
     sim_duration: float = 15
     timestep: float = 7e-05

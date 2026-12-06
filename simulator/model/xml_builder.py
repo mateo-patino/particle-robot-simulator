@@ -68,6 +68,8 @@ def create_xml(config: SimulationConfig) -> str:
                   solref=f"{config.link_solref[0]} {config.link_solref[1]}",
                   solimp=f"{config.link_solimp[0]} {config.link_solimp[1]} {config.link_solimp[2]}")
 
+    # TODO: TRY MODIFYING THE FRICTION PARAMETER OF THE PARTICLES AND SEEING IF THAT HELPS THE CYLINDERS MOVE
+
     # Asset
     asset = ET.SubElement(root, "asset")
     ET.SubElement(asset, "texture", name="grid", type="2d", builtin="checker",
@@ -80,7 +82,7 @@ def create_xml(config: SimulationConfig) -> str:
     ET.SubElement(worldbody, "camera", name="top", pos="0 0 1", quat="1 0 0 0", mode="fixed")
     ET.SubElement(worldbody, "geom", name="floor", type="plane",
                   size=f"{plane_length} {plane_length} 0.1",
-                  material="gridmat", rgba="1 1 1 1")
+                  material="gridmat", rgba="1 1 1 1", friction=f"{config.friction[0]} {config.friction[1]} {config.friction[2]}")
 
     # Particle bodies
     add_particle_bodies(worldbody, particles, config)
@@ -144,6 +146,7 @@ def add_particle_bodies(parent: ET.Element, particles: list[Particle], config: S
 
     solref_str = f"{config.particle_solref[0]} {config.particle_solref[1]}"
     solimp_str = f"{config.particle_solimp[0]} {config.particle_solimp[1]} {config.particle_solimp[2]}"
+    friction_str = f"{config.friction[0]} {config.friction[1]} {config.friction[2]}"
 
     for i, particle in enumerate(particles):
         x, y, z = particle.get_position()
@@ -156,6 +159,7 @@ def add_particle_bodies(parent: ET.Element, particles: list[Particle], config: S
             "rgba": "",
             "solref": solref_str,
             "solimp": solimp_str,
+            "friction": friction_str
         }
 
         if config.geom_type == "sphere":

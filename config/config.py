@@ -4,6 +4,11 @@ Configuration parameters for the simulation.
 Every variable is in S.I. units. "refresh_every," "record_com_every" are in units of simulation steps.
 "run_control_every", "log_sim_time", and "check_stop_every" are in simulation seconds.
 
+"friction" are the friction parameters applied to the plane (floor) and the Particle geoms. Hence
+Particle-floor and Particle-Particle contacts use these settings. This should not affect floor-membrane
+and Particle-membrane contacts, as MuJoCo chooses the highest effective frictional parameters between two
+geoms in contact.
+
 """
 
 from __future__ import annotations
